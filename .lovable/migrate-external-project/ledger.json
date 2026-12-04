@@ -1,0 +1,100 @@
+[
+  {
+    "capability": "code",
+    "source": "GitHub main",
+    "outcome": "import",
+    "status": "verified",
+    "next_action": "Imported active calculator, proxy modules, routes, favicon and tests; preserved target package pins. Unused generated database clients and source runtime configuration excluded."
+  },
+  {
+    "capability": "schema",
+    "source": "Empty drizzle/schema.ts",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "No application tables."
+  },
+  {
+    "capability": "records",
+    "source": "No data calls or exports",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "No application records."
+  },
+  {
+    "capability": "auth identities",
+    "source": "Unused generated clients; no auth call sites",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "No application login capability."
+  },
+  {
+    "capability": "authorization",
+    "source": "Proxy target and cross-site checks",
+    "outcome": "preserve",
+    "status": "verified",
+    "next_action": "Existing security and request handling tests passed."
+  },
+  {
+    "capability": "uploaded file bytes",
+    "source": "public/favicon.png",
+    "outcome": "preserve",
+    "status": "verified",
+    "next_action": "Favicon copied to public/favicon.png."
+  },
+  {
+    "capability": "external providers",
+    "source": "Public upstream websites and DNS resolver",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "29 tests pass; calculator 7+8=15 and four-zero viewer navigation verified; health returns 200. Live upstream requests remain blocked because sandbox cannot resolve cloudflare-dns.com. Verify website loading in a network-enabled deployment; upstream website security checks may still block individual sites."
+  },
+  {
+    "capability": "public endpoints",
+    "source": "/api/public/p/$ and /api/public/health",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "29 tests pass; calculator 7+8=15 and four-zero viewer navigation verified; health returns 200. Live upstream requests remain blocked because sandbox cannot resolve cloudflare-dns.com. Verify website loading in a network-enabled deployment; upstream website security checks may still block individual sites."
+  },
+  {
+    "capability": "callbacks",
+    "source": "No call sites",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "None detected."
+  },
+  {
+    "capability": "webhooks",
+    "source": "No handlers",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "None detected."
+  },
+  {
+    "capability": "schedules",
+    "source": "No schedule call sites",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "None detected."
+  },
+  {
+    "capability": "secrets",
+    "source": "Source .env excluded",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "Runtime has no required secret usage."
+  },
+  {
+    "capability": "cutover",
+    "source": "New project deployment",
+    "outcome": "pending",
+    "status": "pending",
+    "next_action": "Publish separately; GitHub source is not linked for two-way sync."
+  },
+  {
+    "capability": "verification",
+    "source": "Source proxy tests and browser",
+    "outcome": "verify",
+    "status": "pending",
+    "next_action": "29 tests pass; calculator 7+8=15 and four-zero viewer navigation verified; health returns 200. Live upstream requests remain blocked because sandbox cannot resolve cloudflare-dns.com. Verify website loading in a network-enabled deployment; upstream website security checks may still block individual sites."
+  }
+]

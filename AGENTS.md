@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Preserve the target TanStack and Vite package pins during repository imports, so imported code remains compatible with the hosting runtime.
+- Keep browser-safe proxy constants in the URL module and upstream request handling in server route handlers, so server logic stays out of the calculator bundle.
