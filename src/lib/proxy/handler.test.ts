@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { handleProxy } from "./handler";
+import { assertPublicDns } from "./security";
 
 vi.mock("./security", async (importOriginal) => ({
   ...await importOriginal<typeof import("./security")>(),
@@ -40,6 +41,36 @@ describe("cross-site navigation", () => {
 });
 
 describe("upstream verification handling", () => {
+  it("does not send a resolver outage to the upstream as a site ban", async () => {
+    vi.mocked(assertPublicDns).mockResolvedValueOnce({ ok: false, reason: "DNS lookup failed" });
+    const upstream = vi.fn();
+    vi.stubGlobal("fetch", upstream);
+    const response = await handleProxy(new Request("https://study.test/api/public/p/https/crazygames.com/"));
+    expect(response.status).toBe(502);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it.each([403, 200])("does not rewrite a Cloudflare blocked document with status %s", async (status) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response('<div id="cf-error-details">Sorry, you have been blocked</div><script>challenge()</script>', {
+      status, headers: { "content-type": "text/html" },
+    })));
+    const response = await handleProxy(new Request("https://study.test/api/public/p/https/www.crazygames.com/"));
+    expect(response.status).toBe(403);
+    const html = await response.text();
+    expect(html).not.toContain("challenge()");
+    expect(html).not.toContain("window.__pxy");
+    expect(html).toContain('href="https://www.crazygames.com/"');
+  });
+
+  it("preserves the upstream rate-limit retry interval", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("limited", {
+      status: 429, headers: { "content-type": "text/html", "retry-after": "120" },
+    })));
+    const response = await handleProxy(new Request("https://study.test/api/public/p/https/crazygames.com/"));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("120");
+  });
+
   it("stops the unusable challenge instead of rewriting its scripts", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<script>challenge()</script>", {
       status: 403,

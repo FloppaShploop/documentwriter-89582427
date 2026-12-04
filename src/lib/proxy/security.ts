@@ -158,14 +158,25 @@ export function validateTarget(u: URL): Verdict {
 const dnsCache = new Map<string, { ok: boolean; reason?: string | undefined; exp: number }>();
 
 async function doh(name: string, type: "A" | "AAAA"): Promise<string[]> {
-  const r = await fetch(
-    `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`,
-    { headers: { accept: "application/dns-json" }, signal: AbortSignal.timeout(4000) },
-  );
-  if (!r.ok) throw new Error("DNS resolver error");
-  const j = (await r.json()) as { Status: number; Answer?: Array<{ type: number; data: string }> };
-  if (j.Status !== 0 && j.Status !== 3) throw new Error("DNS resolution failed");
-  return (j.Answer ?? []).filter((a) => a.type === 1 || a.type === 28).map((a) => a.data);
+  // These are official DNS services, not website relays. A resolver outage
+  // must never disable destination validation or be mistaken for a site ban.
+  for (const endpoint of ["https://cloudflare-dns.com/dns-query", "https://dns.google/resolve"]) {
+    try {
+      const r = await fetch(
+        `${endpoint}?name=${encodeURIComponent(name)}&type=${type}`,
+        { headers: { accept: "application/dns-json" }, signal: AbortSignal.timeout(4000) },
+      );
+      if (!r.ok) throw new Error("DNS resolver error");
+      const j = (await r.json()) as { Status: number; Answer?: Array<{ type: number; data: string }> };
+      if (j.Status !== 0 && j.Status !== 3) throw new Error("DNS resolution failed");
+      const answers = (j.Answer ?? []).filter((a) => a.type === 1 || a.type === 28).map((a) => a.data);
+      if (answers.some((ip) => !isIPv4(ip) && !isIPv6(ip))) throw new Error("Invalid DNS answer");
+      return answers;
+    } catch {
+      // Try the independent resolver, but fail closed if neither is available.
+    }
+  }
+  throw new Error("DNS lookup failed");
 }
 
 export async function assertPublicDns(hostname: string): Promise<Verdict> {
@@ -175,15 +186,13 @@ export async function assertPublicDns(hostname: string): Promise<Verdict> {
   if (hit && hit.exp > Date.now()) return hit.ok ? { ok: true } : { ok: false, reason: hit.reason ?? "Destination blocked" };
   let verdict: Verdict;
   try {
-    const [a, aaaa] = await Promise.all([doh(host, "A"), doh(host, "AAAA").catch(() => [])]);
+    const [a, aaaa] = await Promise.all([doh(host, "A"), doh(host, "AAAA")]);
     const ips = [...a, ...aaaa];
     if (ips.length === 0) verdict = { ok: false, reason: "Host could not be resolved" };
     else if (ips.some(isPrivateIP))
       verdict = { ok: false, reason: "Host resolves to a private or internal address" };
     else verdict = { ok: true };
   } catch {
-    // Previously-verified host: keep serving instead of cutting off playback mid-stream.
-    if (hit?.ok) return { ok: true };
     return { ok: false, reason: "DNS lookup failed" }; // fail closed, don't cache
   }
   if (dnsCache.size > 5000) dnsCache.clear();

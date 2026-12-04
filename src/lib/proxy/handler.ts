@@ -42,7 +42,7 @@ const SECURITY_HEADERS: Record<string, string> = {
 export function errorPage(status: number, title: string, detail: string, target?: string, offerDirect = false) {
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => (({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }) as Record<string,string>)[c] ?? c);
   const direct = target && offerDirect && validateTarget(new URL(target)).ok
-    ? `<p><a href="${esc(toProxyPath(new URL(target)))}" target="_blank" rel="noopener noreferrer">Open website in the viewer ↗</a></p>` : "";
+    ? `<p><a href="${esc(target)}" target="_blank" rel="noopener noreferrer">Open original website ↗</a></p>` : "";
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:15px/1.6 ui-sans-serif,system-ui,sans-serif;background:Canvas;color:CanvasText}
 main{max-width:520px;padding:32px}code{font:13px ui-monospace,monospace;opacity:.7;word-break:break-all}.s{font:700 64px ui-monospace,monospace;opacity:.25;margin:0}h1{margin:.2em 0;font-size:22px}p{opacity:.8}a{color:LinkText}</style></head>
@@ -184,6 +184,8 @@ export async function handleProxy(request: Request): Promise<Response> {
     }
     const dns = await assertPublicDns(target.hostname);
     if (!dns.ok) {
+      if (dns.reason === "DNS lookup failed")
+        throw new ProxyError(502, "Website address check unavailable", `The address-checking services could not verify ${target.hostname}. Try again shortly; the website has not been marked as blocked.`);
       stats.blocked++;
       throw new ProxyError(403, "Destination blocked", dns.reason);
     }
@@ -301,7 +303,7 @@ export async function handleProxy(request: Request): Promise<Response> {
     if (upstream.headers.get("cf-mitigated") === "challenge") {
       await upstream.body?.cancel().catch(() => {});
       log({ m: method, host: target.host, path: target.pathname, s: 403, ms: Date.now() - started, err: "Website verification required" });
-      return errorPage(403, "Website verification required", "This website requires a security check that cannot run inside the study viewer. Try opening it in a new viewer tab; it may still ask you to verify your browser.", target.href, true);
+      return errorPage(403, "Website verification required", `${target.hostname} requires a security check that cannot run inside the study viewer. Open the original website to complete its check. Verification there may not grant access through the viewer.`, target.href, true);
     }
 
     // ---- response headers ----
@@ -356,6 +358,24 @@ export async function handleProxy(request: Request): Promise<Response> {
     if (!upstream.body) return new Response(null, { status: upstream.status, headers: out });
     const bytes = await readCapped(upstream.body, LIMITS.maxRewriteBody);
     const text = decode(bytes, ct);
+    // Do not inject our runtime into a denial or repeatedly reload its challenge.
+    // Only HTML document denials are replaced; API error bodies stay intact.
+    if (kind === "html" && (
+      upstream.status === 403 || upstream.status === 429 ||
+      /<title[^>]*>\s*(?:just a moment(?:\.{3}|…)?|attention required!?\s*\|\s*cloudflare)\s*<\/title>/i.test(text) ||
+      /cf-error-details/.test(text) && /(?:you have been blocked|sorry, you have been blocked)/i.test(text)
+    )) {
+      const limited = upstream.status === 429;
+      const response = errorPage(limited ? 429 : 403,
+        limited ? "Website request limit reached" : "Website access restricted",
+        limited ? `${target.hostname} is limiting requests. Wait before trying again, or open the original website.` :
+          `${target.hostname} refused access from the viewer. Its security restrictions cannot be removed here; you can try the original website.`,
+        target.href, true);
+      const retryAfter = upstream.headers.get("retry-after");
+      if (limited && retryAfter) response.headers.set("retry-after", retryAfter);
+      log({ m: method, host: target.host, path: target.pathname, s: response.status, ms: Date.now() - started, err: "Upstream access restricted" });
+      return response;
+    }
     let body: string;
     let outCt = ct;
     switch (kind) {

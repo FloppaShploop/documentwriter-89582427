@@ -5,3 +5,10 @@
 - [x] Verify calculator, four-zero navigation, health endpoint, and 29 existing tests.
 - [ ] Verify live upstream website loading — blocked by sandbox DNS resolution.
 - [ ] Publish and check deployment — requires user publishing action.
+
+# Website blocking
+
+- [x] Reproduce the local address-check failure; sign in to the example once.
+- [x] Add official backup DNS checks and safe handling for upstream denials without bypassing website checks.
+- [x] Run 29 focused tests and verify the viewer no longer mislabels resolver failures as bans.
+- [ ] Compare live game loading — example account reports a ban; both official DNS resolvers are unreachable from this sandbox.

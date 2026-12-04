@@ -31,3 +31,5 @@ use the editor.
 
 - Preserve the target TanStack and Vite package pins during repository imports, so imported code remains compatible with the hosting runtime.
 - Keep browser-safe proxy constants in the URL module and upstream request handling in server route handlers, so server logic stays out of the calculator bundle.
+- Resolve destinations with independent official DNS services and fail closed if either address family cannot be verified; resolver failures are availability errors, not destination bans.
+- Never rewrite upstream HTML denials or verification challenges; offer the original site without relays or automatic challenge retries.
