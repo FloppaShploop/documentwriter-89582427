@@ -37,7 +37,7 @@ function rewriteSrcset(v: string, base: URL) {
     .join(", ");
 }
 
-const ATTRS = "src|href|action|poster|data|formaction|background|longdesc|manifest|lowsrc|data-src|data-href";
+const ATTRS = "src|href|action|poster|data|formaction|background|longdesc|manifest|lowsrc|data-src|data-href|data-bg|data-background|data-lazy-src";
 
 export function rewriteHtml(html: string, target: URL, runtime: string): string {
   let base = target;

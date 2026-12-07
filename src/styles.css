@@ -304,3 +304,12 @@
   --radius: 0.5rem;
   letter-spacing: 0;
 }
+
+.calculator-launch { animation: calculator-fade 180ms ease-out both; }
+@keyframes calculator-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calculator-launch { animation: none; }
+}

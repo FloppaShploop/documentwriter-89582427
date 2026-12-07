@@ -12,3 +12,9 @@
 - [x] Add official backup DNS checks and safe handling for upstream denials without bypassing website checks.
 - [x] Run 29 focused tests and verify the viewer no longer mislabels resolver failures as bans.
 - [ ] Compare live game loading — example account reports a ban; both official DNS resolvers are unreachable from this sandbox.
+
+# Smoother experience
+
+- [x] Add a gentle four-zero launch transition and more tactile calculator controls.
+- [x] Proxy dynamically inserted styles, CSS rules, and common lazy-loaded image attributes.
+- [x] Run focused tests and verify the calculator transition; live CrazyGames remains blocked by sandbox DNS.
