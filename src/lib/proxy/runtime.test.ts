@@ -12,7 +12,7 @@ describe("blank game helper frames", () => {
     const script = helper.createElement("script");
     script.src = "https://game.firebaseio.com/.lp?start=t";
     helper.body.appendChild(script);
-    expect(script.getAttribute("src")).toBe(`${location.origin}/api/public/p/https/game.firebaseio.com/.lp?start=t`);
+    expect(script.getAttribute("src")).toBe(`${location.origin}/p/https/game.firebaseio.com/.lp?start=t`);
   });
 
   it("patches a blank frame's own XHR so it cannot bypass the proxy", () => {
@@ -25,39 +25,39 @@ describe("blank game helper frames", () => {
   it("proxies images added through innerHTML", () => {
     const box = document.createElement("div");
     box.innerHTML = '<img src="https://imgs.crazygames.com/a.svg">';
-    expect(box.querySelector("img")?.getAttribute("src")).toBe(`${location.origin}/api/public/p/https/imgs.crazygames.com/a.svg`);
+    expect(box.querySelector("img")?.getAttribute("src")).toBe(`${location.origin}/p/https/imgs.crazygames.com/a.svg`);
   });
 
   it("proxies lazy-loaded image URLs before the page copies them to src", () => {
     const image = document.createElement("img");
     image.setAttribute("data-src", "https://imgs.crazygames.com/lazy.webp");
     image.setAttribute("data-srcset", "https://imgs.crazygames.com/lazy.webp 1x, https://imgs.crazygames.com/lazy@2x.webp 2x");
-    expect(image.getAttribute("data-src")).toBe(`${location.origin}/api/public/p/https/imgs.crazygames.com/lazy.webp`);
-    expect(image.getAttribute("data-srcset")).toBe(`${location.origin}/api/public/p/https/imgs.crazygames.com/lazy.webp 1x, ${location.origin}/api/public/p/https/imgs.crazygames.com/lazy@2x.webp 2x`);
+    expect(image.getAttribute("data-src")).toBe(`${location.origin}/p/https/imgs.crazygames.com/lazy.webp`);
+    expect(image.getAttribute("data-srcset")).toBe(`${location.origin}/p/https/imgs.crazygames.com/lazy.webp 1x, ${location.origin}/p/https/imgs.crazygames.com/lazy@2x.webp 2x`);
   });
 
   it("proxies background images assigned after the page has loaded", () => {
     const tile = document.createElement("div");
     tile.style.setProperty("background-image", 'url("https://imgs.crazygames.com/tile.webp")');
-    expect(tile.style.backgroundImage).toContain(`${location.origin}/api/public/p/https/imgs.crazygames.com/tile.webp`);
+    expect(tile.style.backgroundImage).toContain(`${location.origin}/p/https/imgs.crazygames.com/tile.webp`);
     tile.style.backgroundImage = 'url("https://imgs.crazygames.com/direct.webp")';
-    expect(tile.style.backgroundImage).toContain(`${location.origin}/api/public/p/https/imgs.crazygames.com/direct.webp`);
+    expect(tile.style.backgroundImage).toContain(`${location.origin}/p/https/imgs.crazygames.com/direct.webp`);
   });
 
   it("proxies background images in dynamically inserted markup", () => {
     const box = document.createElement("div");
     box.innerHTML = '<div style="background-image:url(https://imgs.crazygames.com/card.webp)"></div>';
-    expect(box.firstElementChild?.getAttribute("style")).toContain(`${location.origin}/api/public/p/https/imgs.crazygames.com/card.webp`);
+    expect(box.firstElementChild?.getAttribute("style")).toContain(`${location.origin}/p/https/imgs.crazygames.com/card.webp`);
   });
 
   it("proxies image URLs in newly added style sheets and CSS rules", () => {
     const style = document.createElement("style");
     style.textContent = ".tile{background-image:url(https://imgs.crazygames.com/style.webp)}";
     document.head.appendChild(style);
-    expect(style.textContent).toContain(`${location.origin}/api/public/p/https/imgs.crazygames.com/style.webp`);
+    expect(style.textContent).toContain(`${location.origin}/p/https/imgs.crazygames.com/style.webp`);
     const sheet = style.sheet;
     if (!sheet) throw new Error("Missing style sheet");
     sheet.insertRule(".other{background-image:url(https://imgs.crazygames.com/rule.webp)}");
-    expect(Array.from(sheet.cssRules).some((rule) => rule.cssText.includes(`${location.origin}/api/public/p/https/imgs.crazygames.com/rule.webp`))).toBe(true);
+    expect(Array.from(sheet.cssRules).some((rule) => rule.cssText.includes(`${location.origin}/p/https/imgs.crazygames.com/rule.webp`))).toBe(true);
   });
 });

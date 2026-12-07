@@ -13,6 +13,11 @@
 - [x] Run 29 focused tests and verify the viewer no longer mislabels resolver failures as bans.
 - [ ] Compare live game loading — example account reports a ban; both official DNS resolvers are unreachable from this sandbox.
 
+# Launch proxy error
+
+- [x] Move the viewer launch from the API-only path to an app page route.
+- [x] Open the canonical CrazyGames address directly and run one focused verification.
+
 # Smoother experience
 
 - [x] Add a gentle four-zero launch transition and more tactile calculator controls.

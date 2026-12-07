@@ -30,7 +30,7 @@ describe("SSRF protection", () => {
 describe("proxy url encoding", () => {
   it("round-trips", () => {
     const p = toProxyPath("https://www.youtube.com/watch?v=abc");
-    expect(p).toBe("/api/public/p/https/www.youtube.com/watch?v=abc");
+    expect(p).toBe("/p/https/www.youtube.com/watch?v=abc");
     expect(fromProxyPath(p)?.href).toBe("https://www.youtube.com/watch?v=abc");
   });
 });
@@ -38,11 +38,11 @@ describe("proxy url encoding", () => {
 describe("rewriting", () => {
   it("rewrites HLS segments", () => {
     const out = rewriteM3u8("#EXTM3U\nseg1.ts\n#EXT-X-KEY:URI=\"k.key\"", new URL("https://cdn.test/v/a.m3u8"));
-    expect(out).toContain("/api/public/p/https/cdn.test/v/seg1.ts");
-    expect(out).toContain('URI="/api/public/p/https/cdn.test/v/k.key"');
+    expect(out).toContain("/p/https/cdn.test/v/seg1.ts");
+    expect(out).toContain('URI="/p/https/cdn.test/v/k.key"');
   });
   it("isolates cookies per host", () => {
     const c = rewriteSetCookie("sid=1; Domain=.ex.com; Path=/; Secure", new URL("https://www.ex.com/"));
-    expect(c).toBe("sid=1; Path=/api/public/p/https/www.ex.com/; Secure");
+    expect(c).toBe("sid=1; Path=/p/https/www.ex.com/; Secure");
   });
 });

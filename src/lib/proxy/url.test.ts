@@ -6,7 +6,7 @@ describe("Study search URL input", () => {
     const url = normalizeUserInput("https://example.com/math?project=1");
     expect(url).toBe("https://example.com/math?project=1");
     if (!url) throw new Error("Expected a valid URL");
-    expect(toProxyPath(url)).toBe("/api/public/p/https/example.com/math?project=1");
+    expect(toProxyPath(url)).toBe("/p/https/example.com/math?project=1");
   });
   it("accepts a website address without its scheme", () => {
     expect(normalizeUserInput("example.com")).toBe("https://example.com/");

@@ -12,7 +12,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("cross-site navigation", () => {
   it.each(["https://lovable.dev/", ""])("allows a top-level outside visit with referer %s", async (referer) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("games ready")));
-    const response = await handleProxy(new Request("https://games.test/api/public/p/https/crazygames.com/", {
+    const response = await handleProxy(new Request("https://games.test/p/https/crazygames.com/", {
       headers: { "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", referer },
     }));
     expect(response.status).toBe(200);
@@ -21,7 +21,7 @@ describe("cross-site navigation", () => {
 
   it.each(["iframe", "frame"])("allows foreign %s embeds", async (destination) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("games ready")));
-    const response = await handleProxy(new Request("https://games.test/api/public/p/https/crazygames.com/", {
+    const response = await handleProxy(new Request("https://games.test/p/https/crazygames.com/", {
       headers: { "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": destination, referer: "https://foreign.test/" },
     }));
     expect(response.status).toBe(200);
@@ -32,7 +32,7 @@ describe("cross-site navigation", () => {
   it.each(["empty"])("still blocks foreign %s requests", async (destination) => {
     const upstream = vi.fn();
     vi.stubGlobal("fetch", upstream);
-    const response = await handleProxy(new Request("https://games.test/api/public/p/https/crazygames.com/", {
+    const response = await handleProxy(new Request("https://games.test/p/https/crazygames.com/", {
       headers: { "sec-fetch-site": "cross-site", "sec-fetch-mode": "cors", "sec-fetch-dest": destination, referer: "https://foreign.test/" },
     }));
     expect(response.status).toBe(403);
@@ -45,7 +45,7 @@ describe("upstream verification handling", () => {
     vi.mocked(assertPublicDns).mockResolvedValueOnce({ ok: false, reason: "DNS lookup failed" });
     const upstream = vi.fn();
     vi.stubGlobal("fetch", upstream);
-    const response = await handleProxy(new Request("https://study.test/api/public/p/https/crazygames.com/"));
+    const response = await handleProxy(new Request("https://study.test/p/https/crazygames.com/"));
     expect(response.status).toBe(502);
     expect(upstream).not.toHaveBeenCalled();
   });
@@ -54,7 +54,7 @@ describe("upstream verification handling", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response('<div id="cf-error-details">Sorry, you have been blocked</div><script>challenge()</script>', {
       status, headers: { "content-type": "text/html" },
     })));
-    const response = await handleProxy(new Request("https://study.test/api/public/p/https/www.crazygames.com/"));
+    const response = await handleProxy(new Request("https://study.test/p/https/www.crazygames.com/"));
     expect(response.status).toBe(403);
     const html = await response.text();
     expect(html).not.toContain("challenge()");
@@ -66,7 +66,7 @@ describe("upstream verification handling", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("limited", {
       status: 429, headers: { "content-type": "text/html", "retry-after": "120" },
     })));
-    const response = await handleProxy(new Request("https://study.test/api/public/p/https/crazygames.com/"));
+    const response = await handleProxy(new Request("https://study.test/p/https/crazygames.com/"));
     expect(response.status).toBe(429);
     expect(response.headers.get("retry-after")).toBe("120");
   });
@@ -76,7 +76,7 @@ describe("upstream verification handling", () => {
       status: 403,
       headers: { "content-type": "text/html", "cf-mitigated": "challenge" },
     })));
-    const response = await handleProxy(new Request("https://study.test/api/public/p/https/neal.fun/"));
+    const response = await handleProxy(new Request("https://study.test/p/https/neal.fun/"));
     expect(response.status).toBe(403);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.text()).not.toContain("<script>challenge()</script>");
@@ -86,7 +86,7 @@ describe("upstream verification handling", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("ready", {
       status: 200, headers: { "content-type": "text/plain" },
     })));
-    const response = await handleProxy(new Request("https://study.test/api/public/p/https/neal.fun/"));
+    const response = await handleProxy(new Request("https://study.test/p/https/neal.fun/"));
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("ready");
   });

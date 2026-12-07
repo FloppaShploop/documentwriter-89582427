@@ -1,7 +1,8 @@
 // Shared, browser-safe URL encoding for the proxy.
-// Scheme: /api/public/p/<proto>/<host[:port]>/<path>?<query>
+// Scheme: /p/<proto>/<host[:port]>/<path>?<query>
 // Path-style encoding means relative URLs inside proxied pages resolve naturally.
-export const PROXY_PREFIX = "/api/public/p/";
+// This is an app page, not an external API endpoint, so it stays outside /api/public.
+export const PROXY_PREFIX = "/p/";
 
 export function toProxyPath(abs: string | URL): string {
   const u = typeof abs === "string" ? new URL(abs) : abs;
@@ -47,4 +48,4 @@ export function normalizeUserInput(input: string): string | null {
   return "https://html.duckduckgo.com/html/?q=" + encodeURIComponent(s);
 }
 
-export const DEFAULT_PROXY_PATH = toProxyPath(new URL("https://crazygames.com/"));
+export const DEFAULT_PROXY_PATH = toProxyPath(new URL("https://www.crazygames.com/"));
