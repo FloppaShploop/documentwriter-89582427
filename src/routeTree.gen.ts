@@ -11,8 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
+import { Route as PSplatRouteImport } from './routes/p.$'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
-import { Route as ApiPublicPSplatRouteImport } from './routes/api/public/p.$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -24,49 +24,49 @@ const SplatRoute = SplatRouteImport.update({
   path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PSplatRoute = PSplatRouteImport.update({
+  id: '/p/$',
+  path: '/p/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
   id: '/api/public/health',
   path: '/api/public/health',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicPSplatRoute = ApiPublicPSplatRouteImport.update({
-  id: '/api/public/p/$',
-  path: '/api/public/p/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/p/$': typeof PSplatRoute
   '/api/public/health': typeof ApiPublicHealthRoute
-  '/api/public/p/$': typeof ApiPublicPSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/p/$': typeof PSplatRoute
   '/api/public/health': typeof ApiPublicHealthRoute
-  '/api/public/p/$': typeof ApiPublicPSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
+  '/p/$': typeof PSplatRoute
   '/api/public/health': typeof ApiPublicHealthRoute
-  '/api/public/p/$': typeof ApiPublicPSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$' | '/api/public/health' | '/api/public/p/$'
+  fullPaths: '/' | '/$' | '/p/$' | '/api/public/health'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$' | '/api/public/health' | '/api/public/p/$'
-  id: '__root__' | '/' | '/$' | '/api/public/health' | '/api/public/p/$'
+  to: '/' | '/$' | '/p/$' | '/api/public/health'
+  id: '__root__' | '/' | '/$' | '/p/$' | '/api/public/health'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
+  PSplatRoute: typeof PSplatRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
-  ApiPublicPSplatRoute: typeof ApiPublicPSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -85,18 +85,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/p/$': {
+      id: '/p/$'
+      path: '/p/$'
+      fullPath: '/p/$'
+      preLoaderRoute: typeof PSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/health': {
       id: '/api/public/health'
       path: '/api/public/health'
       fullPath: '/api/public/health'
       preLoaderRoute: typeof ApiPublicHealthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/p/$': {
-      id: '/api/public/p/$'
-      path: '/api/public/p/$'
-      fullPath: '/api/public/p/$'
-      preLoaderRoute: typeof ApiPublicPSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -105,8 +105,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
+  PSplatRoute: PSplatRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
-  ApiPublicPSplatRoute: ApiPublicPSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
