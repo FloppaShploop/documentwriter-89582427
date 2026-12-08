@@ -3,6 +3,7 @@ import { LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_PROXY_PATH } from "@/lib/proxy/url";
 import { Button } from "@/components/ui/button";
+import { advanceLaunchSequence, isLaunchSequenceComplete } from "@/lib/calculator-launch";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -21,7 +22,7 @@ const KEYS = ["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "−", "0
 
 function Calculator() {
   const [expr, setExpr] = useState("");
-  const [typed, setTyped] = useState("");
+  const launchProgress = useRef(0);
   const [launching, setLaunching] = useState(false);
   const launchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -29,20 +30,16 @@ function Calculator() {
     if (launchTimer.current) clearTimeout(launchTimer.current);
   }, []);
 
-  const clear = () => {
-    setExpr("");
-    setTyped("");
-  };
-
   const press = (k: string) => {
     if (launching) return;
-    const t = (typed + k).slice(-4);
-    setTyped(t);
-    if (t === "0000") {
+    launchProgress.current = advanceLaunchSequence(launchProgress.current, k);
+    if (k === "Clear") setExpr("");
+    if (isLaunchSequenceComplete(launchProgress.current)) {
       setLaunching(true);
       launchTimer.current = setTimeout(() => window.location.assign(DEFAULT_PROXY_PATH), 280);
       return;
     }
+    if (k === "Clear") return;
     if (k === "=") {
       try {
         const js = expr.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
@@ -61,7 +58,7 @@ function Calculator() {
         <h1 className="mb-3 text-center text-lg text-muted-foreground">Basic Calculator</h1>
         <div role="status" aria-label="Calculator result" className="mb-3 h-14 overflow-x-auto rounded border border-border bg-muted px-3 text-right font-mono text-2xl leading-[3.5rem] text-foreground transition-colors duration-200">{expr || "0"}</div>
         <div className="grid grid-cols-4 gap-2">
-          <Button variant="secondary" disabled={launching} onClick={clear} className="col-span-4 rounded bg-secondary py-2 text-muted-foreground transition-all duration-150 hover:bg-secondary/80 active:scale-[0.99]">Clear</Button>
+          <Button variant="secondary" disabled={launching} onClick={() => press("Clear")} className="col-span-4 rounded bg-secondary py-2 text-muted-foreground transition-all duration-150 hover:bg-secondary/80 active:scale-[0.99]">Clear</Button>
           {KEYS.map((k) => (
             <Button variant="ghost" key={k} disabled={launching} onClick={() => press(k)} className={`h-14 rounded py-3 text-lg shadow-sm transition-all duration-150 active:scale-95 active:shadow-none motion-reduce:transition-none motion-reduce:active:scale-100 ${"÷×−+=".includes(k) ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-muted text-foreground hover:bg-secondary"}`}>{k}</Button>
           ))}
