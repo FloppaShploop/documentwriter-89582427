@@ -34,3 +34,5 @@ use the editor.
 - Resolve destinations with independent official DNS services and fail closed if either address family cannot be verified; resolver failures are availability errors, not destination bans.
 - Never rewrite upstream HTML denials or verification challenges; offer the original site without relays or automatic challenge retries.
 - Keep calculator launch-sequence matching in a browser-safe pure helper so the hidden interaction can be tested without upstream requests.
+- Inject a dedicated browser-safe worker runtime only into worker entry responses; workers lack the document hooks used by ordinary game pages.
+- Scope shared asset cache keys to the proxy origin and request variants, and cache only explicitly public, non-personalized responses to avoid cross-page or cross-user reuse.

@@ -1,6 +1,7 @@
 import { acquire, stats, takeToken } from "./limits";
 import { rewriteCss, rewriteHtml, rewriteJs, rewriteM3u8, rewriteMpd, rewriteSetCookie } from "./rewrite";
 import { buildRuntime } from "./runtime";
+import { buildWorkerRuntime } from "./worker-runtime";
 import { LIMITS, assertPublicDns, validateTarget } from "./security";
 import { fromProxyPath, toProxyPath } from "./url";
 
@@ -35,8 +36,6 @@ const SECURITY_HEADERS: Record<string, string> = {
     "frame-ancestors *; form-action 'self'; base-uri 'self'",
   // Games and emulators legitimately use these; blocking them breaks input handling.
   "permissions-policy": "geolocation=(), usb=(), payment=()",
-  // Let a site's service worker control its whole proxied path.
-  "service-worker-allowed": "/",
 };
 
 export function errorPage(status: number, title: string, detail: string, target?: string, offerDirect = false) {
@@ -110,13 +109,14 @@ function classify(ct: string, path: string): Kind {
   return "raw";
 }
 
-function isCacheable(res: Response) {
+function isCacheable(res: Response, bytes = Number(res.headers.get("content-length") || "-1")) {
   const cc = (res.headers.get("cache-control") || "").toLowerCase();
   if (res.status !== 200 || res.headers.has("set-cookie")) return false;
   if (/no-store|private|no-cache/.test(cc)) return false;
-  if (!/max-age=\d*[1-9]|s-maxage=\d*[1-9]|public/.test(cc)) return false;
-  const len = Number(res.headers.get("content-length") || "-1");
-  return len > 0 && len <= LIMITS.cacheMaxBytes;
+  if (!/(?:^|,)\s*public\s*(?:,|$)|s-maxage=[1-9]\d*/.test(cc)) return false;
+  const vary = (res.headers.get("vary") || "").toLowerCase().split(",").map((h) => h.trim()).filter(Boolean);
+  if (vary.some((h) => !["accept", "accept-language", "accept-encoding"].includes(h))) return false;
+  return bytes > 0 && bytes <= LIMITS.cacheMaxBytes;
 }
 
 function edgeCache(): Cache | null {
@@ -194,12 +194,6 @@ export async function handleProxy(request: Request): Promise<Response> {
     if (len > LIMITS.maxRequestBody)
       throw new ProxyError(413, "Upload too large", "Request bodies are limited to 10 MB.");
 
-    release = acquire(client);
-    if (!release) {
-      stats.blocked++;
-      throw new ProxyError(503, "Server busy", "Too many simultaneous requests. Please retry shortly.");
-    }
-
     // ---- build upstream request ----
     const headers = new Headers();
     for (const h of FORWARD_REQ) {
@@ -237,9 +231,19 @@ export async function handleProxy(request: Request): Promise<Response> {
     }
 
     const isGet = method === "GET" || method === "HEAD";
+    const destination = request.headers.get("sec-fetch-dest") || "";
+    const workerEntry = ["worker", "sharedworker", "serviceworker"].includes(destination);
     const cache = edgeCache();
-    const cacheKey = new Request(target.href, { method: "GET" });
-    const canUseCache = !!cache && method === "GET" && !headers.has("range") && !headers.has("cookie") && !headers.has("authorization") && !isWs;
+    // Rewritten bodies include this app's origin. Never reuse them on another
+    // deployment, language, content negotiation variant, or worker context.
+    const cacheUrl = new URL("/__proxy_asset_cache", reqUrl.origin);
+    cacheUrl.searchParams.set("target", target.href);
+    cacheUrl.searchParams.set("variant", JSON.stringify([
+      headers.get("accept") || "", headers.get("accept-language") || "", workerEntry ? destination : "resource", "v3",
+    ]));
+    const cacheKey = new Request(cacheUrl.href, { method: "GET" });
+    const conditional = ["if-none-match", "if-modified-since", "if-match", "if-range"].some((h) => headers.has(h));
+    const canUseCache = !!cache && method === "GET" && !conditional && !headers.has("range") && !headers.has("cookie") && !headers.has("authorization") && !isWs;
     if (canUseCache) {
       const hit = await cache?.match(cacheKey).catch(() => undefined);
       if (hit) {
@@ -248,6 +252,12 @@ export async function handleProxy(request: Request): Promise<Response> {
                 log({ m: method, host: target.host, path: target.pathname, s: hit.status, ms: Date.now() - started, cache: "hit" });
         return r;
       }
+    }
+
+    release = acquire(client);
+    if (!release) {
+      stats.blocked++;
+      throw new ProxyError(503, "Server busy", "Too many simultaneous requests. Please retry shortly.");
     }
 
     // Timeout covers time-to-headers; client disconnect cancels upstream.
@@ -312,6 +322,7 @@ export async function handleProxy(request: Request): Promise<Response> {
       const val = upstream.headers.get(h);
       if (val) out.set(h, val);
     }
+    out.set("service-worker-allowed", `${toProxyPath(new URL("/", target))}`);
     const setCookies =
       (upstream.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie?.() ??
       (upstream.headers.get("set-cookie") ? [upstream.headers.get("set-cookie") ?? ""] : []);
@@ -336,7 +347,8 @@ export async function handleProxy(request: Request): Promise<Response> {
     }
 
     const ct = upstream.headers.get("content-type") || "";
-    const kind = upstream.status === 206 || method === "HEAD" || !upstream.body ? "raw" : classify(ct, target.pathname);
+    const kind = upstream.status === 206 || method === "HEAD" || !upstream.body ? "raw" :
+      workerEntry && upstream.ok && !/html/i.test(ct) ? "js" : classify(ct, target.pathname);
 
     // fetch() transparently decompresses; drop stale encoding/length headers.
     const encoded = !!upstream.headers.get("content-encoding");
@@ -389,7 +401,7 @@ export async function handleProxy(request: Request): Promise<Response> {
         outCt = "text/css; charset=utf-8";
         break;
       case "js":
-        body = rewriteJs(text, target);
+        body = (workerEntry ? buildWorkerRuntime(target.href) : "") + rewriteJs(text, target);
         outCt = "text/javascript; charset=utf-8";
         break;
       case "m3u8":
@@ -405,8 +417,13 @@ export async function handleProxy(request: Request): Promise<Response> {
     out.set("content-type", outCt);
     out.set("content-length", String(encodedBody.byteLength));
     out.delete("etag");
+    out.delete("last-modified");
+    const response = new Response(encodedBody, { status: upstream.status, headers: out });
+    if (canUseCache && kind !== "html" && isCacheable(upstream, encodedBody.byteLength)) {
+      cache?.put(cacheKey, response.clone()).catch(() => {});
+    }
     log({ m: method, host: target.host, path: target.pathname, s: upstream.status, ms: Date.now() - started, kind });
-    return new Response(encodedBody, { status: upstream.status, headers: out });
+    return response;
   } catch (e) {
     stats.errors++;
     const pe = e instanceof ProxyError ? e : new ProxyError(500, "Proxy error", "Something went wrong while loading this page.");
