@@ -4,13 +4,6 @@ import { assertPublicDns } from "./security";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("destination DNS checks", () => {
-  it("shares one pair of address checks across a simultaneous asset burst", async () => {
-    const fetcher = vi.fn(async () => Response.json({ Status: 0, Answer: [{ type: 1, data: "8.8.8.8" }] }));
-    vi.stubGlobal("fetch", fetcher);
-    const results = await Promise.all(Array.from({ length: 40 }, () => assertPublicDns("asset-burst.example.com")));
-    expect(results.every((result) => result.ok)).toBe(true);
-    expect(fetcher).toHaveBeenCalledTimes(2);
-  });
   it("uses the official backup when the primary resolver fails", async () => {
     const fetcher = vi.fn(async (url: string) => {
       if (url.startsWith("https://cloudflare-dns.com/")) throw new Error("Unavailable");

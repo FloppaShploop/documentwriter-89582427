@@ -156,7 +156,6 @@ export function validateTarget(u: URL): Verdict {
 
 // ---- DNS rebinding protection (resolve via DoH, reject private answers) ----
 const dnsCache = new Map<string, { ok: boolean; reason?: string | undefined; exp: number }>();
-const dnsPending = new Map<string, Promise<Verdict>>();
 
 async function doh(name: string, type: "A" | "AAAA"): Promise<string[]> {
   // These are official DNS services, not website relays. A resolver outage
@@ -185,18 +184,6 @@ export async function assertPublicDns(hostname: string): Promise<Verdict> {
   if (isIPv4(host) || isIPv6(host)) return { ok: true };
   const hit = dnsCache.get(host);
   if (hit && hit.exp > Date.now()) return hit.ok ? { ok: true } : { ok: false, reason: hit.reason ?? "Destination blocked" };
-  const pending = dnsPending.get(host);
-  if (pending) return pending;
-  const check = resolvePublicDns(host);
-  dnsPending.set(host, check);
-  try {
-    return await check;
-  } finally {
-    dnsPending.delete(host);
-  }
-}
-
-async function resolvePublicDns(host: string): Promise<Verdict> {
   let verdict: Verdict;
   try {
     const [a, aaaa] = await Promise.all([doh(host, "A"), doh(host, "AAAA")]);

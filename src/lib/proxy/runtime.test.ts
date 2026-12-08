@@ -28,29 +28,6 @@ describe("blank game helper frames", () => {
     expect(box.querySelector("img")?.getAttribute("src")).toBe(`${location.origin}/p/https/imgs.crazygames.com/a.svg`);
   });
 
-  it("allows the site's own click handler to navigate without a forced page reload", () => {
-    const link = document.createElement("a");
-    link.href = "https://games.crazygames.com/game/next";
-    document.body.appendChild(link);
-    let handled = false;
-    link.addEventListener("click", (event) => {
-      handled = true;
-      event.preventDefault();
-    });
-    link.click();
-    expect(handled).toBe(true);
-    expect(link.href).toContain("/p/https/games.crazygames.com/game/next");
-  });
-
-  it("keeps SDK chunks on their script host rather than the game page host", () => {
-    const scriptAnchor = document.createElement("a");
-    scriptAnchor.href = "https://cdn.privacy-mgmt.com/unified/wrapperMessagingWithoutDetection.js";
-    expect(scriptAnchor.origin).toBe("https://cdn.privacy-mgmt.com");
-    const chunk = document.createElement("script");
-    chunk.src = scriptAnchor.origin + "/unified/4.42.0/gdpr-tcf.bundle.js";
-    expect(chunk.src).toBe(`${location.origin}/p/https/cdn.privacy-mgmt.com/unified/4.42.0/gdpr-tcf.bundle.js`);
-  });
-
   it("proxies lazy-loaded image URLs before the page copies them to src", () => {
     const image = document.createElement("img");
     image.setAttribute("data-src", "https://imgs.crazygames.com/lazy.webp");

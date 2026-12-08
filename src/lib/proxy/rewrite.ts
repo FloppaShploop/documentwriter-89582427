@@ -79,11 +79,11 @@ export function rewriteHtml(html: string, target: URL, runtime: string): string 
   return out;
 }
 
-/** Root-relative imports otherwise resolve outside the encoded upstream host. */
+/** Rewrite absolute URLs in ES module static/dynamic imports. */
 export function rewriteJs(js: string, base: URL): string {
   return js
-    .replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])((?:https?:\/\/|\/|\.\.?\/)[^"'\s]+)\2/g, (_m, pre, q, u) => `${pre}${q}${proxify(u, base)}${q}`)
-    .replace(/(\bimportScripts\s*\(\s*)(["'])((?:https?:\/\/|\/|\.\.?\/)[^"'\s]+)\2/g, (_m, pre, q, u) => `${pre}${q}${proxify(u, base)}${q}`);
+    .replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(https?:\/\/[^"'\s]+)\2/g, (_m, pre, q, u) => `${pre}${q}${proxify(u, base)}${q}`)
+    .replace(/(\bimportScripts\s*\(\s*)(["'])(https?:\/\/[^"'\s]+)\2/g, (_m, pre, q, u) => `${pre}${q}${proxify(u, base)}${q}`);
 }
 
 /** HLS: rewrite segment/variant lines and URI="..." attributes. */

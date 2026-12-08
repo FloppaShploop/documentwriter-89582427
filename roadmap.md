@@ -1,12 +1,5 @@
 # Repository import
 
-# Game loading and performance
-
-- [x] Identify forced reloads, missing SDK chunk host routing, uncached bundles, and absent worker request hooks.
-- [x] Improve public asset reuse, module/worker routing, and concurrent DNS checks without bypassing upstream restrictions.
-- [x] Run focused regression tests and verify controlled worker asset readback/navigation on desktop and mobile.
-- [ ] Verify updated real CrazyGames gameplay after publishing — preview DNS services are unreachable; current published Bid Boss loads, but Google ad SDK rejects the proxy origin.
-
 - [x] Download and safely inspect source through GitHub API.
 - [x] Import calculator, proxy, favicon, and existing tests without source credentials.
 - [x] Verify calculator, four-zero navigation, health endpoint, and 29 existing tests.
