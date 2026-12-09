@@ -36,6 +36,7 @@ function Calculator() {
     if (k === "Clear") setExpr("");
     if (isLaunchSequenceComplete(launchProgress.current)) {
       setLaunching(true);
+      document.cookie = "calculator_unlocked=1; Path=/; SameSite=Lax";
       launchTimer.current = setTimeout(() => window.location.assign(DEFAULT_PROXY_PATH), 280);
       return;
     }

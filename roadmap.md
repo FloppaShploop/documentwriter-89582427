@@ -23,3 +23,9 @@
 - [x] Add a gentle four-zero launch transition and more tactile calculator controls.
 - [x] Proxy dynamically inserted styles, CSS rules, and common lazy-loaded image attributes.
 - [x] Run focused tests and verify the calculator transition; live CrazyGames remains blocked by sandbox DNS.
+
+# History bypass protection
+
+- [x] Stamp a session-only browser pass after the 1, 2, Clear ×4 launch sequence.
+- [x] Return direct viewer visits without that pass to the calculator and use neutral history titles.
+- [x] Verify the pass, redirect, title rewriting, and launch sequence with focused tests.

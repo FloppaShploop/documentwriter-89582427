@@ -40,6 +40,7 @@ function rewriteSrcset(v: string, base: URL) {
 const ATTRS = "src|href|action|poster|data|formaction|background|longdesc|manifest|lowsrc|data-src|data-href|data-bg|data-background|data-lazy-src";
 
 export function rewriteHtml(html: string, target: URL, runtime: string): string {
+  html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title\s*>/gi, "<title>Untitled Document</title>");
   let base = target;
   const bm = html.match(/<base\s[^>]*href\s*=\s*(["'])(.*?)\1/i);
   if (bm) {
