@@ -29,3 +29,4 @@
 - [x] Stamp a session-only browser pass after the 1, 2, Clear ×4 launch sequence.
 - [x] Return direct viewer visits without that pass to the calculator and use neutral history titles.
 - [x] Verify the pass, redirect, title rewriting, and launch sequence with focused tests.
+- [x] Make every calculator launch use a unique one-time address; used history entries return to the calculator.
