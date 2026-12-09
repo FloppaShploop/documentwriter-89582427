@@ -30,3 +30,4 @@
 - [x] Return direct viewer visits without that pass to the calculator and use neutral history titles.
 - [x] Verify the pass, redirect, title rewriting, and launch sequence with focused tests.
 - [x] Make every calculator launch use a unique one-time address; used history entries return to the calculator.
+- [x] Verify different launch addresses keep the same saved browser progress and upstream site identity.

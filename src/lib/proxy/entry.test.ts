@@ -52,6 +52,18 @@ it("does not reopen a used launch address or a clean document from history", asy
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
+it("keeps different launch addresses on the same upstream site and storage origin", async () => {
+  const fetchMock = vi.fn().mockResolvedValue(new Response("ready", { headers: { "content-type": "text/plain" } }));
+  vi.stubGlobal("fetch", fetchMock);
+  for (const token of ["first", "second"]) {
+    const response = await proxyRequest({ request: new Request(`https://games.test/p/https/www.crazygames.com/?launch=${token}`, {
+      headers: { cookie: `calculator_launch=${token}`, "sec-fetch-dest": "document" },
+    }) });
+    expect(response.status).toBe(200);
+  }
+  expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(["https://www.crazygames.com/", "https://www.crazygames.com/"]);
+});
+
 it("allows assets and in-viewer navigation during the unlocked session", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("ready")));
   const asset = await proxyRequest({ request: new Request("https://games.test/p/https/www.crazygames.com/game.js", {
