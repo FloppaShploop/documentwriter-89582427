@@ -24,6 +24,8 @@ function Calculator() {
   const [expr, setExpr] = useState("");
   const launchProgress = useRef(0);
   const [launching, setLaunching] = useState(false);
+  const [viewerSrc, setViewerSrc] = useState<string | null>(null);
+  const [viewerReady, setViewerReady] = useState(false);
   const launchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
@@ -38,7 +40,7 @@ function Calculator() {
       setLaunching(true);
       const launchToken = crypto.randomUUID();
       document.cookie = `calculator_launch=${launchToken}; Path=/; SameSite=Lax`;
-      launchTimer.current = setTimeout(() => window.location.assign(`${DEFAULT_PROXY_PATH}?launch=${launchToken}`), 280);
+      launchTimer.current = setTimeout(() => setViewerSrc(`${DEFAULT_PROXY_PATH}?launch=${launchToken}`), 280);
       return;
     }
     if (k === "Clear") return;
@@ -66,7 +68,18 @@ function Calculator() {
           ))}
         </div>
       </div>
-      {launching && (
+      {viewerSrc && (
+        <iframe
+          src={viewerSrc}
+          title="Document"
+          onLoad={() => setViewerReady(true)}
+          allow="fullscreen; gamepad; autoplay; clipboard-write"
+          allowFullScreen
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock allow-modals allow-downloads allow-orientation-lock allow-presentation"
+          className="fixed inset-0 z-40 h-full w-full border-0 bg-background"
+        />
+      )}
+      {launching && !viewerReady && (
         <div className="calculator-launch fixed inset-0 z-50 grid place-items-center bg-background/75 backdrop-blur-sm" role="status" aria-live="polite">
           <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-5 py-4 text-card-foreground shadow-lg">
             <LoaderCircle className="size-5 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />

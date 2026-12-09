@@ -32,4 +32,5 @@
 - [x] Make every calculator launch use a unique one-time address; used history entries return to the calculator.
 - [x] Verify different launch addresses keep the same saved browser progress and upstream site identity.
 - [x] Clean the one-time token from the browser address before loading CrazyGames so it cannot leak into game requests.
+- [x] Open the viewer inside the calculator page so the address never changes; the viewer never opens as its own page.
 - [ ] Load live CrazyGames content in this preview — all official DNS-over-HTTPS checks remain unreachable from the sandbox.

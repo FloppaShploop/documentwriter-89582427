@@ -34,3 +34,4 @@ use the editor.
 - Resolve destinations with independent official DNS services and fail closed if either address family cannot be verified; resolver failures are availability errors, not destination bans.
 - Never rewrite upstream HTML denials or verification challenges; offer the original site without relays or automatic challenge retries.
 - Keep calculator launch-sequence matching in a browser-safe pure helper so the hidden interaction can be tested without upstream requests.
+- Serve the viewer only as an embedded frame of the calculator page and send top-level viewer requests back to the calculator, so viewer addresses never reach the address bar or history.
