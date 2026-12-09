@@ -24,10 +24,17 @@ export const proxyRequest = async ({ request }: { request: Request }) => {
   if (launchToken) {
     if (!cookies.includes(`calculator_launch=${launchToken}`)) return backToCalculator();
     url.searchParams.delete("launch");
-    const response = await handleProxy(new Request(url, request));
-    const headers = new Headers(response.headers);
+    const headers = new Headers({ location: `${url.pathname}${url.search}${url.hash}`, "cache-control": "no-store" });
     headers.append("set-cookie", "calculator_unlocked=1; Path=/; SameSite=Lax");
+    headers.append("set-cookie", "calculator_entry=1; Path=/; SameSite=Lax");
     headers.append("set-cookie", "calculator_launch=; Path=/; Max-Age=0; SameSite=Lax");
+    return new Response(null, { status: 302, headers });
+  }
+
+  if (isDocument && unlocked && cookies.includes("calculator_entry=1")) {
+    const response = await handleProxy(request);
+    const headers = new Headers(response.headers);
+    headers.append("set-cookie", "calculator_entry=; Path=/; Max-Age=0; SameSite=Lax");
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
 

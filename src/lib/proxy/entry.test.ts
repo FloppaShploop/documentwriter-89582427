@@ -29,12 +29,19 @@ it("serves a one-time launch and replaces the launch pass with a session pass", 
   const response = await proxyRequest({ request: new Request("https://games.test/p/https/www.crazygames.com/?launch=once", {
     headers: { cookie: "calculator_launch=once", "sec-fetch-dest": "document" },
   }) });
-  expect(response.status).toBe(200);
-  const html = await response.text();
+  expect(response.status).toBe(302);
+  expect(response.headers.get("location")).toBe("/p/https/www.crazygames.com/");
+  expect(response.headers.get("set-cookie")).toContain("calculator_unlocked=1");
+  expect(response.headers.get("set-cookie")).toContain("calculator_entry=1");
+  expect(response.headers.get("set-cookie")).toContain("calculator_launch=;");
+  const page = await proxyRequest({ request: new Request("https://games.test/p/https/www.crazygames.com/", {
+    headers: { cookie: "calculator_unlocked=1; calculator_entry=1", "sec-fetch-dest": "document" },
+  }) });
+  expect(page.status).toBe(200);
+  const html = await page.text();
   expect(html).toContain("<title>Untitled Document</title>");
   expect(html).not.toContain("CrazyGames - Free Online Games");
-  expect(response.headers.get("set-cookie")).toContain("calculator_unlocked=1");
-  expect(response.headers.get("set-cookie")).toContain("calculator_launch=;");
+  expect(page.headers.get("set-cookie")).toContain("calculator_entry=;");
   expect(fetchMock.mock.calls[0]?.[0]).toBe("https://www.crazygames.com/");
 });
 
@@ -52,16 +59,17 @@ it("does not reopen a used launch address or a clean document from history", asy
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it("keeps different launch addresses on the same upstream site and storage origin", async () => {
-  const fetchMock = vi.fn().mockResolvedValue(new Response("ready", { headers: { "content-type": "text/plain" } }));
+it("hands different launch addresses to the same clean site and storage origin", async () => {
+  const fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   for (const token of ["first", "second"]) {
     const response = await proxyRequest({ request: new Request(`https://games.test/p/https/www.crazygames.com/?launch=${token}`, {
       headers: { cookie: `calculator_launch=${token}`, "sec-fetch-dest": "document" },
     }) });
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/p/https/www.crazygames.com/");
   }
-  expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(["https://www.crazygames.com/", "https://www.crazygames.com/"]);
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
 it("allows assets and in-viewer navigation during the unlocked session", async () => {
