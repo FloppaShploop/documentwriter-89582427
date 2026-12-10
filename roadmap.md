@@ -33,4 +33,5 @@
 - [x] Verify different launch addresses keep the same saved browser progress and upstream site identity.
 - [x] Clean the one-time token from the browser address before loading CrazyGames so it cannot leak into game requests.
 - [x] Open the viewer inside the calculator page so the address never changes; the viewer never opens as its own page.
+- [x] Finish one focused verification: seven tests pass; two real passcode launches keep the main address, browser storage persists, and direct viewer visits return to the calculator with no page errors.
 - [ ] Load live CrazyGames content in this preview — all official DNS-over-HTTPS checks remain unreachable from the sandbox.
