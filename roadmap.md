@@ -26,6 +26,8 @@
 
 # History bypass protection
 
+- [x] Replace calculator passcodes with invisible keyboard typing of lock; keep the in-page viewer unchanged.
+
 - [x] Stamp a session-only browser pass after the 1, 2, Clear ×4 launch sequence.
 - [x] Return direct viewer visits without that pass to the calculator and use neutral history titles.
 - [x] Verify the pass, redirect, title rewriting, and launch sequence with focused tests.

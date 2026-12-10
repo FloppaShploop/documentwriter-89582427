@@ -32,17 +32,28 @@ function Calculator() {
     if (launchTimer.current) clearTimeout(launchTimer.current);
   }, []);
 
-  const press = (k: string) => {
+  useEffect(() => {
     if (launching) return;
-    launchProgress.current = advanceLaunchSequence(launchProgress.current, k);
-    if (k === "Clear") setExpr("");
-    if (isLaunchSequenceComplete(launchProgress.current)) {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input, textarea, select"))) return;
+      if (event.key.length === 1) event.preventDefault();
+      launchProgress.current = advanceLaunchSequence(launchProgress.current, event.key);
+      if (!isLaunchSequenceComplete(launchProgress.current)) return;
+      launchProgress.current = 0;
       setLaunching(true);
       const launchToken = crypto.randomUUID();
       document.cookie = `calculator_launch=${launchToken}; Path=/; SameSite=Lax`;
       launchTimer.current = setTimeout(() => setViewerSrc(`${DEFAULT_PROXY_PATH}?launch=${launchToken}`), 280);
-      return;
-    }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [launching]);
+
+  const press = (k: string) => {
+    if (launching) return;
+    launchProgress.current = 0;
+    if (k === "Clear") setExpr("");
     if (k === "Clear") return;
     if (k === "=") {
       try {
